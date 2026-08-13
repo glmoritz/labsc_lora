@@ -1,0 +1,152 @@
+/*
+ * Copyright (c) 2026 Guilherme Luiz Moritz
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Heltec WiFi LoRa 32 V3 (ESP32-S3 + SX1262) for the USP / LoRa Basics Modem
+ * stack.
+ *
+ * WHY THIS OVERLAY EXISTS
+ * -----------------------
+ * The board's in-tree devicetree already describes the SX1262 completely — but
+ * with `compatible = "semtech,sx1262"`, which binds ZEPHYR's LoRa driver. USP
+ * ships its own driver and its own binding, `semtech,sx1262-new`
+ * (usp_zephyr/dts/bindings/usp/semtech,sx1262-new.yaml), with a different and
+ * larger property set.
+ *
+ * Same chip, same pins, two incompatible bindings. So this overlay:
+ *
+ *   1. disables the stock node, so Zephyr's driver does not also claim the
+ *      chip — two drivers resetting the same SX1262 over one SPI bus is a
+ *      fault that presents as intermittent, not as a build error;
+ *   2. declares the radio again under USP's binding;
+ *   3. names it as `zephyr,lorawan-transceiver`, which is how the USP HAL
+ *      finds the radio;
+ *   4. carries the LoRaWAN credentials and region in `zephyr,user`, which is
+ *      where USP's application layer reads them from (DT_PROP on zephyr_user).
+ *
+ * Pin assignments are copied from the board DTS and are not a design choice
+ * here — see zephyr/boards/heltec/heltec_wifi_lora32_v3/.
+ */
+
+#include <zephyr/dt-bindings/usp/sx126x.h>
+
+/ {
+	chosen {
+		/* How lorawan_smtc_modem_hal_init() locates the transceiver. */
+		zephyr,lorawan-transceiver = &lora_sx1262;
+	};
+
+	aliases {
+		lora-transceiver = &lora_sx1262;
+	};
+
+	/*
+	 * LoRaWAN credentials.
+	 *
+	 * USP reads these straight out of devicetree at build time, so they
+	 * live here rather than in Kconfig — that is the stack's convention,
+	 * not a preference (see the reference in projects/lorawan_uplink).
+	 *
+	 * Byte order is MSB-first — the same way ChirpStack displays a DevEUI,
+	 * with no reversing here. LoRaWAN puts EUIs on the air little-endian,
+	 * but the stack does that itself when it builds the join request
+	 * (lr1_stack_mac_layer.c: `tx_payload[1 + i] = join_eui[7 - i]`).
+	 * Reversing the bytes here would double the swap and the join would be
+	 * refused by a server that has the right device registered.
+	 *
+	 * Region AU_915. The sub-band is NOT a devicetree property — LBM takes
+	 * it at runtime via smtc_modem_set_region + the channel mask; see
+	 * src/main.c.
+	 */
+	zephyr,user {
+		/* 70B3D57ED0050001 — as registered on ChirpStack. */
+		user-lorawan-device-eui = <0x70 0xb3 0xd5 0x7e 0xd0 0x05 0x00 0x01>;
+		user-lorawan-join-eui = <0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00>;
+
+		/* AppKey, as registered on ChirpStack. */
+		user-lorawan-app-key = <0xa1 0xb2 0xc3 0xd4 0xe5 0xf6 0x78 0x90
+					0xa1 0xb2 0xc3 0xd4 0xe5 0xf6 0x78 0x90>;
+
+		/*
+		 * GenAppKey. Under LoRaWAN 1.0.x this is the same root key;
+		 * LBM keeps the two slots separate because 1.1 splits them.
+		 */
+		user-lorawan-gen-app-key = <0xa1 0xb2 0xc3 0xd4 0xe5 0xf6 0x78 0x90
+					    0xa1 0xb2 0xc3 0xd4 0xe5 0xf6 0x78 0x90>;
+
+		user-lorawan-region = "AU_915";
+	};
+};
+
+/*
+ * Hand the chip over from Zephyr's driver to USP's.
+ *
+ * Disabling rather than deleting keeps the node visible in the built
+ * devicetree, so `lora0` still resolves when reading the board definition and
+ * the handover is legible to whoever reads this next.
+ */
+&lora0 {
+	status = "disabled";
+};
+
+&spi2 {
+	status = "okay";
+
+	/*
+	 * The board declares one chip select, for the radio. Kept as-is: the
+	 * radio is `reg = <0>` in both bindings, so the existing cs-gpios entry
+	 * applies unchanged.
+	 */
+
+	lora_sx1262: lora@0 {
+		compatible = "semtech,sx1262-new";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(4)>;
+
+		/* Same three pins the board DTS uses. */
+		reset-gpios = <&gpio0 12 (GPIO_OPEN_DRAIN | GPIO_ACTIVE_LOW)>;
+		busy-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+		dio1-gpios = <&gpio0 14 GPIO_ACTIVE_HIGH>;
+
+		/*
+		 * DIO2 drives the TX/RX switch on this board — that is why the
+		 * stock node sets `dio2-tx-enable`. USP spells the same thing
+		 * `dio2-as-rf-switch`, and the binding notes it is mutually
+		 * exclusive with using DIO2 as an IRQ line.
+		 */
+		dio2-as-rf-switch;
+
+		/*
+		 * DIO3 powers the TCXO at 1.8 V, with 5 ms to stabilise. Both
+		 * values are the board's, restated under USP's property names
+		 * (`dio3-tcxo-voltage`/`tcxo-power-startup-delay-ms` there,
+		 * `tcxo-voltage`/`tcxo-wakeup-time` here).
+		 */
+		dio3-as-tcxo-control;
+		tcxo-voltage = <SX126X_TCXO_SUPPLY_1_8V>;
+		tcxo-wakeup-time = <5>;
+
+		/*
+		 * The V3 populates the SX1262's DC-DC inductor, so DCDC is the
+		 * correct regulator mode. Required property with no default —
+		 * getting it wrong costs range and current, silently.
+		 */
+		reg-mode = <SX126X_REG_MODE_DCDC>;
+
+		/*
+		 * [VERIFY] Board-specific TX power offset in dB, to make the
+		 * requested power match what leaves the antenna. Zero until
+		 * measured — the honest value for an uncalibrated board.
+		 */
+		tx-power-offset = <0>;
+	};
+};
+
+/* Not used by this firmware; keeps the image and the pin claims small. */
+&wifi {
+	status = "disabled";
+};
+
+&esp32_bt_hci {
+	status = "disabled";
+};
