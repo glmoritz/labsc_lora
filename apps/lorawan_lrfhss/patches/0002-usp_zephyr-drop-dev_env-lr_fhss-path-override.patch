@@ -1,0 +1,36 @@
+Subject: [PATCH] usp_zephyr: drop the dev_env.cmake LR-FHSS path override
+
+modules/usp_drivers/sx126x.cmake sets
+
+    set(LR_FHSS_SRC_PATH ${LBM_SX126X_LIB_DIR} CACHE PATH ...)
+
+which is correct: in the `usp` checkout the LR-FHSS sources are flat in
+smtc_rac_lib/radio_drivers/sx126x_driver/src/ (lr_fhss_mac.c next to
+sx126x.c).
+
+It then conditionally includes dev_env.cmake, which FORCE-overrides that
+path to "${LBM_SX126X_LIB_DIR}/lr_fhss_driver/src" — a nested layout that
+does not exist in the released `usp` tree. Any SX126x build therefore fails
+at configure time with:
+
+    Cannot find source file:
+      .../sx126x_driver/src/lr_fhss_driver/src/lr_fhss_mac.c
+
+dev_env.cmake is a developer-environment leftover: sx126x.cmake guards its
+inclusion with if(EXISTS ...), so removing the file restores the correct
+default. The LR11xx path is unaffected, which is why this went unnoticed —
+projects/lorawan_uplink uses an LR1121 and never includes sx126x.cmake.
+
+Applies to usp_zephyr bfacd435f53935ebea1a0e95fb877f4ede119985.
+---
+diff --git a/modules/usp_drivers/dev_env.cmake b/modules/usp_drivers/dev_env.cmake
+deleted file mode 100644
+--- a/modules/usp_drivers/dev_env.cmake
++++ /dev/null
+@@ -1,6 +0,0 @@
+-# SPDX-License-Identifier: BSD-3-Clause-Clear
+-
+-if(SX126X_ENABLE_LR_FHSS)
+-  set(LR_FHSS_SRC_PATH "${LBM_SX126X_LIB_DIR}/lr_fhss_driver/src"
+-    CACHE PATH "Path to folder containing LR-FHSS driver" FORCE)
+-endif()
