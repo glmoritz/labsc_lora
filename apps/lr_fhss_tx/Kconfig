@@ -1,0 +1,8 @@
+# Copyright (c) 2026 Guilherme Luiz Moritz
+# SPDX-License-Identifier: Apache-2.0
+
+module = LR_FHSS_TX
+module-str = lr_fhss_tx
+source "subsys/logging/Kconfig.template.log_config"
+
+source "Kconfig.zephyr"
