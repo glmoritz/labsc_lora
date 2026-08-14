@@ -45,7 +45,7 @@
 	 *
 	 * USP reads these straight out of devicetree at build time, so they
 	 * live here rather than in Kconfig — that is the stack's convention,
-	 * not a preference (see the reference in projects/lorawan_uplink).
+	 * not a preference (see the reference in apps/lorawan_uplink).
 	 *
 	 * Byte order is MSB-first — the same way ChirpStack displays a DevEUI,
 	 * with no reversing here. LoRaWAN puts EUIs on the air little-endian,

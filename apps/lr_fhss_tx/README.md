@@ -171,7 +171,7 @@ Deviate and you transmit something no receiver you own can decode.
 ## Build and flash
 
 ```bash
-bash /workspace/scripts/zephyr-project.sh set projects/lr_fhss_tx
+bash /workspace/scripts/zephyr-project.sh set projects/labsc_lora/apps/lr_fhss_tx
 bash /workspace/scripts/zephyr-project.sh build
 bash /workspace/scripts/zephyr-project.sh flash /dev/ttyUSB0
 ```
@@ -180,7 +180,7 @@ Or directly:
 
 ```bash
 source /opt/toolchains/zephyr/zephyr-env.sh
-cd /workspace/projects/lr_fhss_tx
+cd /workspace/projects/labsc_lora/apps/lr_fhss_tx
 west build -p always -b heltec_wifi_lora32_v3/esp32s3/procpu .
 ```
 

@@ -1,4 +1,4 @@
-# labsc_zephyr_lorawan — LoRaWAN uplink (ESP32-C6 + Core1121 / LR1121)
+# lorawan_uplink — LoRaWAN uplink (ESP32-C6 + Core1121 / LR1121)
 
 Zephyr LoRaWAN firmware for a custom board pairing an **ESP32-C6** host with a
 **Waveshare Core1121-XF (Semtech LR1121)** modem, built on Semtech **USP** (which
@@ -23,11 +23,18 @@ for its wiring table.
 
 ## Where this lives
 
-This is the *inner project* of the reused e-ink dev environment. It is placed at
-`workspace/projects/lorawan_uplink/` inside a checkout of the `zephyr_container`
-repo (the container gitignores `workspace/projects/`). The container already ships
-everything needed for ESP32-C6: the `riscv64-zephyr-elf` toolchain, `esptool`, and
-Espressif `openocd` with `esp32c6.cfg` — **no Docker changes are required.**
+One of four applications in the **`labsc_lora`** repo, at
+`apps/lorawan_uplink/`. It lives at `workspace/projects/labsc_lora/` inside a
+checkout of the `zephyr_container` repo, which gitignores `workspace/projects/`.
+
+It used to be its own repo, `glmoritz/labsc_zephyr_lorawan`, carrying its own
+copy of the USP submodules. It was merged here (history preserved) once a
+second app pinned the *same* two USP commits — the duplicate 18 MB clone and
+the duplicate patch set bought nothing.
+
+The container already ships everything needed for ESP32-C6: the
+`riscv64-zephyr-elf` toolchain, `esptool`, and Espressif `openocd` with
+`esp32c6.cfg` — **no Docker changes are required.**
 
 ## Layout
 
@@ -36,22 +43,25 @@ Espressif `openocd` with `esp32c6.cfg` — **no Docker changes are required.**
 | `CMakeLists.txt` | Registers the two USP modules via `ZEPHYR_EXTRA_MODULES` and builds `src/main.c`. |
 | `prj.conf` | USP + LBM + transceiver-driver config (from the sample). |
 | `.board` | `esp32c6_devkitc/esp32c6/hpcore` (interim target). |
-| `modules/usp_zephyr` | git submodule → `Lora-net/usp_zephyr` (Zephyr glue: driver, DT bindings, shields). |
-| `modules/usp` | git submodule → `Lora-net/usp` (USP C library: RAC lib + LBM + radio drivers). |
+| `../../modules/usp_zephyr` | git submodule → `Lora-net/usp_zephyr` (Zephyr glue: driver, DT bindings, shields). **Repo root — shared with the other apps.** |
+| `../../modules/usp` | git submodule → `Lora-net/usp` (USP C library: RAC lib + LBM + radio drivers). **Repo root — shared.** |
 | `boards/esp32c6_devkitc_esp32c6_hpcore.overlay` | Core1121/LR1121 wiring (SPI + control GPIOs + RF switch + TCXO). |
 | `boards/esp32c6_devkitc_esp32c6_hpcore.conf` | Board-scoped Kconfig (placeholder). |
 | `boards/user_keys.overlay` | LoRaWAN DevEUI / JoinEUI / AppKey / region. **Fill before joining.** |
 
 ## First-time setup
 
+Done once for the whole repo, not per app:
+
 ```bash
-git clone git@github.com:glmoritz/labsc_zephyr_lorawan.git
-cd labsc_zephyr_lorawan
+git clone --recurse-submodules git@github.com:glmoritz/labsc_lora.git
+cd labsc_lora
 ./setup.sh      # inits the usp_zephyr + usp submodules AND applies the vendored-module patches
 ```
 
-`setup.sh` is safe to re-run. It does `git submodule update --init --recursive` and
-then applies the patches in `patches/` (see *Known workarounds* below).
+`setup.sh` is safe to re-run. It does `git submodule update --init --recursive`
+and then applies the patches in `patches/` (see *Known workarounds* below).
+Both live at the repo root and cover every app here.
 
 ## Carrier pin map (one board, either MCU)
 
@@ -233,7 +243,7 @@ Inside the dev container, via the workspace helper (or the VS Code tasks):
 
 ```bash
 # from /workspace
-./scripts/zephyr-project.sh set   /workspace/projects/lorawan_uplink
+./scripts/zephyr-project.sh set   /workspace/projects/labsc_lora/apps/lorawan_uplink
 ./scripts/zephyr-project.sh build            # west build -b esp32c6_devkitc/esp32c6/hpcore
 ./scripts/zephyr-project.sh flash /dev/ttyACM0
 ```

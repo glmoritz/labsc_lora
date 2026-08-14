@@ -11,12 +11,16 @@ cmake_minimum_required(VERSION 3.20.0)
 #   - usp        : the C library (RAC lib + LoRa Basics Modem + radio drivers).
 #                  cmake-ext/kconfig-ext, so usp_zephyr drives its build.
 #   - usp_zephyr : the Zephyr glue (drivers, subsys, dts_root, board_root).
-# Vendored under modules/ rather than pulled by a west manifest, because this
-# container bakes Zephyr into the image (west topdir = /opt/toolchains) and is
-# not driven by a workspace manifest. Same arrangement as projects/lorawan_uplink.
+# Vendored rather than pulled by a west manifest, because this container bakes
+# Zephyr into the image (west topdir = /opt/toolchains) and is not driven by a
+# workspace manifest.
+#
+# They live at the REPO ROOT, shared with the other apps here — one clone and
+# one patch set for the whole repo. Run ../../setup.sh once before building.
+get_filename_component(LABSC_LORA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 list(APPEND ZEPHYR_EXTRA_MODULES
-  ${CMAKE_CURRENT_SOURCE_DIR}/modules/usp
-  ${CMAKE_CURRENT_SOURCE_DIR}/modules/usp_zephyr
+  ${LABSC_LORA_ROOT}/modules/usp
+  ${LABSC_LORA_ROOT}/modules/usp_zephyr
 )
 
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})

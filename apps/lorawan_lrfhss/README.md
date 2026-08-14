@@ -6,7 +6,7 @@ which is LR-FHSS**.
 
 ## Why this stack, and why it supersedes the raw-PHY approach
 
-`projects/lr_fhss_tx` transmits raw LR-FHSS frames. They are real LR-FHSS, but
+`apps/lr_fhss_tx` transmits raw LR-FHSS frames. They are real LR-FHSS, but
 nothing you own can decode them — the SX1262 cannot receive LR-FHSS, so the only
 proof of transmission is a gateway or an SDR.
 
@@ -36,7 +36,7 @@ A sub-band 3 gateway therefore still works — the device finds it — but the j
 takes longer than with a stack that lets you pin the mask up front, and you
 cannot force it.
 
-If pinning matters, `projects/lorawan_join` (Zephyr's LoRaWAN subsystem on
+If pinning matters, `apps/lorawan_join` (Zephyr's LoRaWAN subsystem on
 loramac-node) has `lorawan_set_channels_mask()` and pins sub-band 3 before the
 join. It cannot do LR-FHSS. **The two projects are complementary, not
 redundant.**
@@ -77,11 +77,12 @@ at compile time. The AppKey is set to the one you gave.
 
 ## Two patches against USP
 
-Both in `patches/`, applied to `modules/usp_zephyr`.
+Both live at the **repo root** — `../../patches/`, applied to
+`../../modules/usp_zephyr` by `../../setup.sh`, once for every app here.
 
-**`0001` — `board.yml` schema.** Copied from `projects/lorawan_uplink`, which
-hit it first: `boards/seeed/xiao_nrf54l15/board.yml` lacks `full_name`, which
-this Zephyr's schema rejects, and it breaks board resolution for *any* board.
+**`0001` — `board.yml` schema.** Hit first by `apps/lorawan_uplink`:
+`boards/seeed/xiao_nrf54l15/board.yml` lacks `full_name`, which this Zephyr's
+schema rejects, and it breaks board resolution for *any* board.
 
 **`0002` — `dev_env.cmake` LR-FHSS path.** Found here. `sx126x.cmake` correctly
 defaults `LR_FHSS_SRC_PATH` to where the sources actually are, then includes a
@@ -101,13 +102,16 @@ LR11xx path is unaffected — `lorawan_uplink` uses an LR1121 and never includes
 
 ## Modules
 
-`modules/usp` and `modules/usp_zephyr` are clones pinned to the same commits as
-`projects/lorawan_uplink`:
+`../../modules/usp` and `../../modules/usp_zephyr`, shared with every app in
+this repo — one clone, one patch set. Pinned to:
 
 ```
 usp         351b2015350670eb4dfa3aec35eb04433e062654
 usp_zephyr  bfacd435f53935ebea1a0e95fb877f4ede119985
 ```
+
+These are the commits `apps/lorawan_uplink` was already verified against, which
+is why sharing them cost nothing: both apps independently pinned the same pair.
 
 ## Gotcha: the `usp` log module
 
@@ -123,9 +127,12 @@ must do neither. Init order is `SMTC_SW_PLATFORM_INIT()` → `smtc_rac_init()` �
 
 ## Build
 
+`../../setup.sh` must have been run once for the repo — it fetches the shared
+submodules and applies both patches. Without patch 0002 nothing here compiles.
+
 ```bash
 source /opt/toolchains/zephyr/zephyr-env.sh
-cd /workspace/projects/lorawan_lrfhss
+cd /workspace/projects/labsc_lora/apps/lorawan_lrfhss
 west build -p always -b heltec_wifi_lora32_v3/esp32s3/procpu .
 ```
 

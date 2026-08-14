@@ -25,7 +25,7 @@ So this Zephyr gives you **either** LoRaWAN **or** LR-FHSS, never both, and
 these are two projects rather than one with a Kconfig switch.
 
 Closing that gap means vendoring the LBM modem core as a Zephyr module and
-providing its HAL — which is what `projects/lorawan_uplink` already does for the
+providing its HAL — which is what `apps/lorawan_uplink` already does for the
 LR1121, via the USP modules. That is the path if you eventually want LR-FHSS
 *as a LoRaWAN datarate* (AU915 DR7) rather than as a raw frame.
 
@@ -168,7 +168,7 @@ transaction on the console.
 ## Build and flash
 
 ```bash
-bash /workspace/scripts/zephyr-project.sh set projects/lorawan_join
+bash /workspace/scripts/zephyr-project.sh set projects/labsc_lora/apps/lorawan_join
 bash /workspace/scripts/zephyr-project.sh build
 bash /workspace/scripts/zephyr-project.sh flash /dev/ttyUSB0
 ```

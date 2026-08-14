@@ -11,12 +11,16 @@ cmake_minimum_required(VERSION 3.20.0)
 #                   drivers). Registered so ${ZEPHYR_USP_MODULE_DIR} resolves;
 #                   it is cmake-ext/kconfig-ext, so usp_zephyr drives its build.
 #   - usp_zephyr  : the Zephyr glue (drivers, subsys, board_root, dts_root).
-# We vendor both as git submodules under modules/ and add them here instead of
-# using a west manifest, because the dev container bakes Zephyr into the image
-# (west topdir = /opt/toolchains) and is not driven by a workspace manifest.
+# We vendor both as git submodules and add them here instead of using a west
+# manifest, because the dev container bakes Zephyr into the image (west topdir =
+# /opt/toolchains) and is not driven by a workspace manifest.
+#
+# They live at the REPO ROOT, shared with the other apps here — one clone and
+# one patch set for the whole repo. Run ../../setup.sh once before building.
+get_filename_component(LABSC_LORA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 list(APPEND ZEPHYR_EXTRA_MODULES
-  ${CMAKE_CURRENT_SOURCE_DIR}/modules/usp
-  ${CMAKE_CURRENT_SOURCE_DIR}/modules/usp_zephyr
+  ${LABSC_LORA_ROOT}/modules/usp
+  ${LABSC_LORA_ROOT}/modules/usp_zephyr
 )
 
 # This Zephyr's SNIPPET_ROOT defaults to ${ZEPHYR_BASE} alone — the application
