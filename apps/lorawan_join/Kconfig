@@ -1,0 +1,67 @@
+# Copyright (c) 2026 Guilherme Luiz Moritz
+# SPDX-License-Identifier: Apache-2.0
+
+menu "LoRaWAN join example"
+
+config LORAWAN_JOIN_AU915_SUBBAND
+	int "AU915 sub-band (1-8)"
+	range 1 8
+	default 3
+	help
+	  Which AU915 sub-band to transmit on. A sub-band is eight 125 kHz
+	  uplink channels plus the 500 kHz channel covering the same span;
+	  sub-band S is channels 8*(S-1)..8*(S-1)+7 plus channel 64+(S-1).
+
+	  This MUST match what the gateway is configured for. A mismatch is
+	  silent: the device transmits happily on channels nobody is listening
+	  to, and every join times out with nothing in the gateway log.
+
+	  Sub-band 3 is channels 16-23 (918.4-919.8 MHz) plus channel 66
+	  (919.1 MHz).
+
+config LORAWAN_JOIN_DEV_EUI
+	string "DevEUI, 16 hex digits"
+	default "70b3d57ed0050001"
+	help
+	  The DevEUI registered on the network server. Must match exactly, or
+	  every join is silently ignored.
+
+	  Leave empty to derive a DevEUI from the SoC's unique hardware ID.
+	  That is stable across reflashes of the same board, so a network
+	  server registration stays valid — but it is not an allocated EUI-64
+	  from a registered OUI, so do not ship it.
+
+	  Either way the value in use is printed at boot and by `lw id`, and
+	  the network server must have that exact DevEUI registered.
+
+config LORAWAN_JOIN_JOIN_EUI
+	string "JoinEUI (AppEUI), 16 hex digits"
+	default "0000000000000000"
+	help
+	  All zeros is the usual value for ChirpStack, which does not check it
+	  for OTAA unless a join server is configured.
+
+config LORAWAN_JOIN_APP_KEY
+	string "AppKey, 32 hex digits"
+	default "a1b2c3d4e5f67890a1b2c3d4e5f67890"
+	help
+	  The root key shared with the network server. Under LoRaWAN 1.0.x it
+	  serves as both AppKey and NwkKey.
+
+	  This is a credential compiled into the image. Only its first and last
+	  two bytes are ever logged.
+
+config LORAWAN_JOIN_ADR
+	bool "Enable adaptive datarate"
+	default y
+	help
+	  Let the network server manage the uplink datarate. Turn this off for
+	  range testing, where a fixed datarate is the point.
+
+module = LORAWAN_JOIN
+module-str = lorawan_join
+source "subsys/logging/Kconfig.template.log_config"
+
+endmenu
+
+source "Kconfig.zephyr"
